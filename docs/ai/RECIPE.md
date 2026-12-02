@@ -2,7 +2,7 @@
 recipe_version: 0.1.0
 recipe_slug: agora-gemini-4-live-translate-python
 recipe_name: Gemini 4 Live Translate Speech Translation for Python
-recipe_status: experimental
+recipe_status: stable
 extension_points:
   - id: api.routes
     name: Browser-facing API routes
@@ -28,91 +28,160 @@ stable_contracts:
     summary: Successful backend responses use { code, msg, data }.
 ---
 
-# Recipe Contract
+# Gemini 4 Live Translate Speech Translation (Python)
 
-This recipe (`agora-gemini-4-live-translate-python`) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client. The conversational version (`gemini-4-live`) is `agora-gemini-mllm-python`.
+## Goal
 
-## Recipe Role
+Build a live speech-to-speech translation app. The user speaks into the browser microphone, and an Agora Conversational AI agent running Gemini 4 Live Translate (`gemini-4-live-translate`) speaks the translation back in the chosen target language. The browser shows a live transcript (source speech and translation), agent state, latency metrics and connection status. A FastAPI backend issues Agora tokens and starts and stops the agent. A Next.js client handles audio and the UI.
 
-- Role: `base` quickstart recipe.
-- Target audience: developers bootstrapping a production-style Conversational AI app with a Python FastAPI backend and Next.js web client.
-- Reuse model: install the published `agora-agents==2.16.0` SDK, configure three secrets, run, then customize the MLLM or UI.
+## Stack and prerequisites
 
-## Recipe Scope
+- Python 3.10 or newer (FastAPI, uvicorn) for `server/`.
+- [bun](https://bun.sh) for the JS workspace; Next.js 16, React 19 for `web/`.
+- SDK: `agora-agents==2.16.0` from PyPI (pinned in `server/requirements.txt` and `pyproject.toml`).
+- An Agora project with an App ID and App Certificate (Conversational AI enabled).
+- A Google API key with Gemini Live access.
 
-This base recipe provides a copyable split-process starter with:
+## Quick start
 
-- Python FastAPI token generation and managed agent lifecycle.
-- Next.js browser UI with RTC audio, RTM events, transcript, metrics, and connection status.
-- Rewrite-only `/api/*` browser facade that hides backend placement.
-- One Gemini MLLM (`gemini-4-live-translate`) handles speech in and translated speech out end to end; there is no separate STT, LLM, or TTS stage.
-- Contract and local smoke verification that do not require live Agora calls.
+```bash
+git clone https://github.com/AgoraIO-Community/agora-gemini-4-live-translate-python.git
+cd agora-gemini-4-live-translate-python
+bun run setup
+```
 
-## Baseline Implementation Guidance
+`bun run setup` creates `server/venv`, installs the Python and JS dependencies, and copies `server/.env.example` to `server/.env.local`. Fill in `server/.env.local`:
 
-This Gemini demo is adapted from the Python-backed Agora quickstart. Use its source and progressive disclosure docs as the starting point for further customization.
+| Variable | Required | Purpose |
+| -------- | -------- | ------- |
+| `AGORA_APP_ID` | yes | Agora project App ID. |
+| `AGORA_APP_CERTIFICATE` | yes | Agora App Certificate, used to sign tokens. Server-only. |
+| `GOOGLE_API_KEY` | yes | Gemini Live API key. Server-only; the backend refuses to start without it. |
+| `PORT` | no | FastAPI port, default `8000`. Set at launch only. |
 
-Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK builder fields, token behavior, and RTM event details can drift. For a new baseline implementation, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
+If you use the Agora CLI, `agora project env write server/.env.local` writes the Agora values.
 
-## Extension Points
+Run both processes:
 
-| ID | Surface | How to extend | Required follow-up |
-| -- | ------- | ------------- | ------------------ |
-| `api.routes` | `server/src/server.py`, `web/next.config.ts`, `web/src/services/api.ts` | Add FastAPI route, add rewrite, add browser fetch helper. | Extend `web/scripts/verify-api-contracts.ts`; add smoke coverage if the route belongs in local verification. |
-| `agent.managed-config` | `server/src/agent.py` | Change the translation wiring. The `/join` body is intentionally minimal (the SDK's GA Gemini Live body plus RTM, `translate_to`, `echo_target_language`, and the transcribe and metrics flags); do not add other optional keys without updating the key-set test. Never send a prompt, greeting, or tools to the translate model. |
-| `web.conversation-ui` | `web/src/components/*`, `web/src/lib/conversation.ts` | Customize pre-call, transcript, metrics, connection status, microphone, or visualizer UI. | Preserve RTC/RTM lifecycle ownership and transcript UID normalization. |
-| `verification.contracts` | `web/scripts/*.ts`, root `package.json` | Add contract checks for new browser/backend boundaries. | Keep checks runnable without live Agora credentials where possible. |
+```bash
+bun run dev
+```
 
-## Invariants
+Open the Next.js URL it prints (http://localhost:3000 by default), allow microphone access, pick a target language and start the call. `bun run dev` sets `AGENT_BACKEND_URL=http://localhost:8000` for the web process. A deployed web app needs `AGENT_BACKEND_URL` set to the FastAPI URL (see `web/.env.local.example`).
 
-- Browser code calls only `/api/get_config`, `/api/startAgent`, and `/api/stopAgent` for the default recipe flow.
-- Next.js owns the browser-facing `/api/*` paths only through rewrites; do not add `web/app/api/**/route.ts` for agent or token logic.
-- FastAPI owns token generation, `AGORA_APP_CERTIFICATE`, BYOK provider keys, and agent lifecycle.
-- The backend returns one RTC+RTM-capable token from `get_config`; it must be issued for a concrete non-zero UID.
-- `LandingPage.tsx` coordinates config fetch, agent start, RTM login, token renewal, and call teardown.
-- `ConversationComponent.tsx` owns RTC join, microphone publish, `AgoraVoiceAI` initialization, transcript/state/metrics listeners, and explicit end-call media release.
-- The Google API key stays server-side; the Gemini MLLM configuration stays in the FastAPI agent.
+## Architecture
 
-## Stable Contracts
+Two processes in one repo: `web/` (Next.js client) and `server/` (FastAPI). The browser only calls `/api/*`, and Next.js rewrites those paths to FastAPI.
 
-| Contract | Stable shape |
-| -------- | ------------ |
-| Required backend env | `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, `GOOGLE_API_KEY` |
-| Backend port | Pass `PORT` only at launch; the default is `8000`. |
-| Required web deploy env | `AGENT_BACKEND_URL` |
-| `GET /api/get_config` | Query `channel?`, `uid?`; returns `data.app_id`, `data.token`, `data.uid`, `data.channel_name`, `data.agent_uid`. |
-| `POST /api/startAgent` | Body `{ channelName, rtcUid, userUid, model?, translateTo?, echoTargetLanguage?, parameters? }`; the model is fixed to `gemini-4-live-translate`; an optional `model` must equal it (else 400 `Invalid model`); `translateTo` defaults to `es` and must be on the vendor allow-list (else 400); `echoTargetLanguage` defaults to false; any `thinkingLevel` gets a 400 (`thinking_level is not supported by gemini-4-live-translate`). |
-| `POST /api/stopAgent` | Body `{ agentId }`; returns `{ code: 0, msg: "success" }`. |
-| Success envelope | `{ "code": 0, "msg": "success", "data": ... }` where route has data. |
-| Verification entry points | `bun run verify:web`, `bun run verify:backend`, `bun run verify:web:proxy`, `bun run verify:local:fastapi`, `bun run verify:local`. |
+1. The browser calls `GET /api/get_config`. FastAPI returns the App ID, a single RTC+RTM token for a concrete user UID, a channel name and the agent UID.
+2. The browser joins the RTC channel, logs in to RTM and publishes the microphone.
+3. The browser calls `POST /api/startAgent` with the channel, UIDs, `translateTo` and `echoTargetLanguage`.
+4. FastAPI builds the agent with the Agora SDK and starts it in the channel. Gemini receives the user's audio from the channel.
+5. The agent publishes the translated speech into the channel. Transcripts, agent state, metrics and errors arrive in the browser over RTM.
+6. On hang-up the browser calls `POST /api/stopAgent` with the `agentId`.
 
-## Internal / Subject to Change
+Key files (links resolve from this file):
 
-- Exact visual layout, component composition, Tailwind classes, and asset choices under `web/src/components/`.
-- The model ID, VAD timing, and voice IDs; update docs and tests when changing them.
-- In-memory `Agent._sessions` implementation details; the stable behavior is start by channel/user and stop by returned `agent_id`.
-- Verification implementation internals under `web/scripts/`; the stable surface is the root script names and what they assert.
-- `agora-agents` SDK minor-version behavior; this recipe pins `agora-agents==2.16.0`.
+- [server/src/server.py](../../server/src/server.py): routes, request models, token generation, error mapping.
+- [server/src/agent.py](../../server/src/agent.py): builds, starts and stops the agent; validates language and options.
+- [web/next.config.ts](../../web/next.config.ts): the `/api/*` rewrites driven by `AGENT_BACKEND_URL`.
+- [web/src/services/api.ts](../../web/src/services/api.ts): browser fetch helpers.
+- [web/src/components/LandingPage.tsx](../../web/src/components/LandingPage.tsx): config fetch, agent start, RTM login, token renewal, teardown.
+- [web/src/components/ConversationComponent.tsx](../../web/src/components/ConversationComponent.tsx): RTC join, microphone, transcript, state and metrics listeners.
+- [web/src/components/TranslateOptions.tsx](../../web/src/components/TranslateOptions.tsx): language list, default language and echo toggle.
 
-## Model notes
+## How the agent is configured
 
-- The SDK handles routing for `gemini-4-live-translate` automatically; do not hand-roll the URL, voice, or headers. The SDK sends the Gemini Live body (`advanced_features.enable_mllm: true` with no `mllm.enable`, url `https://generativelanguage.googleapis.com`, voice `Puck`, `parameters.audio_scenario: "default"`).
-- The SDK dependency is the published `agora-agents==2.16.0` from PyPI (`server/requirements.txt`, `pyproject.toml`); `bun run setup` installs it into `server/venv`.
-- `gemini-4-live-translate` (Live Translate) is speech in, translated speech out. `translateTo` must be on the vendor allow-list: `es fr ja pt zh ko hi ar de pt-BR pt-PT zh-CN zh-Hans cmn`. Codes such as `es-ES`, `en-US`, `ja-JP`, `de-DE`, `ko-KR`, `es-MX`, and `spa` fail mid-stream with an opaque `1007` close, so the backend returns 400 for them. `echoTargetLanguage` defaults to false.
-- While translating, the Agora extension drops instructions, tools, and `media_resolution`, so the backend sends no prompt, greeting, or tools; the translate model never speaks a greeting and ignores a prompt.
-- The translate model has no thinking level; the backend rejects `thinkingLevel` with a 400.
+`server/src/agent.py` builds the agent with one `GeminiLive` provider and the SDK builder. The SDK routes the model by name, so do not set the URL, voice or headers.
 
-## Related Docs
+```python
+mllm = GeminiLive(
+    api_key=self.google_api_key,
+    model=TRANSLATE_MODEL,  # GeminiLiveModels.LIVE_4_TRANSLATE
+    translate_to=translate_to,
+    echo_target_language=bool(echo_target_language),
+    transcribe_agent=True,
+    transcribe_user=True,
+)
 
-- [README](../../README.md) — setup and run steps.
-- [Conversational sibling quickstart](https://github.com/AgoraIO-Community/agora-gemini-mllm-python) (`gemini-4-live`).
+agora_agent = AgoraAgent(
+    client=self.client,
+    advanced_features={"enable_rtm": True},
+    parameters={"data_channel": "rtm", "enable_error_message": True, "enable_metrics": True},
+).with_mllm(mllm)
 
-## Related Progressive Disclosure Docs
+session = agora_agent.create_async_session(
+    channel=channel_name,
+    agent_uid=str(agent_uid),
+    remote_uids=[str(user_uid)],
+    expires_in=3600,
+)
+agent_id = await session.start()
+```
 
-- `L1/01_setup.md` — setup, env, and command reference.
-- `L1/02_architecture.md` — request flow and component topology.
-- `L1/05_workflows.md` — common modification workflows.
-- `L1/06_interfaces.md` — route, rewrite, env, and event contracts.
-- `L1/L2/from_scratch_bootstrap.md` — implementation map for recreating the Python-backed quickstart recipe.
-- `L1/L2/managed_agent_config.md` — full agent config detail.
-- `L1/L2/session_lifecycle.md` — RTC/RTM/session orchestration.
+- Model: always `gemini-4-live-translate`.
+- `translate_to`: target language code, default `es`, restricted to an allow-list.
+- `echo_target_language`: whether speech already in the target language is spoken back; default `false`.
+- `transcribe_user` and `transcribe_agent` feed the transcript panel: the user line is the source speech, the agent line is the translation.
+- No prompt, greeting, tools or thinking level is sent.
+
+API contract (all successful responses are `{ "code": 0, "msg": "success", "data": ... }`):
+
+| Endpoint | Request | Response |
+| -------- | ------- | -------- |
+| `GET /api/get_config` | Query `channel?`, `uid?`. A missing, zero or negative `uid` is replaced by a generated one. | `data.app_id`, `data.token`, `data.uid`, `data.channel_name`, `data.agent_uid` |
+| `POST /api/startAgent` | `{ channelName, rtcUid, userUid, model?, translateTo?, echoTargetLanguage?, parameters? }` | `data.agent_id`, `data.channel_name`, `data.status` |
+| `POST /api/stopAgent` | `{ agentId }` | `{ code: 0, msg: "success" }` |
+
+`startAgent` validation returns 400 for a `model` other than `gemini-4-live-translate`, a `translateTo` off the allow-list, a non-boolean `echoTargetLanguage`, and any `thinkingLevel`. `parameters.output_audio_codec` is the only accepted `parameters` key.
+
+## Customize
+
+| Change | Edit |
+| ------ | ---- |
+| Supported target languages | `TRANSLATE_LANGUAGES` in `server/src/agent.py` and `TRANSLATE_LANGUAGES` in `web/src/components/TranslateOptions.tsx`. Keep both lists identical and update `server/tests/test_agent.py` if it asserts the list. |
+| Default language | `DEFAULT_TRANSLATE_TO` in `server/src/agent.py` and in `web/src/components/TranslateOptions.tsx`. |
+| Echo default | `useState(false)` for `echoTargetLanguage` in `web/src/components/LandingPage.tsx`, and the `bool(echo_target_language)` fallback in `server/src/agent.py`. |
+| Backend port | Launch with `PORT=<n>`; point `AGENT_BACKEND_URL` at it. `bun run dev:parallel` shows a second instance on 8110. |
+| Agent options (RTM, metrics, transcription) | `server/src/agent.py` only. The browser must not invent agent parameters. |
+| UI (pre-call card, transcript, metrics, status) | `web/src/components/Quickstart*.tsx`, `ConnectionStatusPanel.tsx`, `MicrophoneSelector.tsx`. |
+| New API route | Add the FastAPI route in `server/src/server.py`, a rewrite in `web/next.config.ts`, a helper in `web/src/services/api.ts`, then extend `web/scripts/verify-api-contracts.ts`. |
+
+## Verify
+
+```bash
+bun run verify                                  # doctor, API contract check, web build
+bun run build                                   # Next.js production build
+(cd server && venv/bin/python3 -m pip install -r requirements-dev.txt && venv/bin/python3 -m pytest tests)   # backend tests (pytest, httpx)
+```
+
+With real credentials in `server/.env.local`, `bun run verify:local` adds a backend compile check, a fake-FastAPI smoke test and a proxy check. Success is every command exiting 0. In the running app, the transcript shows your speech and its translation, the agent speaks the translation, and the metrics panel shows latency values.
+
+## Deploy
+
+Deploy `web/` and `server/` separately. Set `AGENT_BACKEND_URL` to the public FastAPI URL, and keep the Agora App Certificate and Google API key on the server.
+
+## Gotchas
+
+- Only allow-listed language codes work: `es fr ja pt zh ko hi ar de pt-BR pt-PT zh-CN zh-Hans cmn`. Codes such as `es-ES`, `en-US`, `ja-JP`, `de-DE`, `ko-KR`, `es-MX` and `spa` make the vendor close the session with an opaque 1007, so the backend returns 400 for them.
+- Do not add a prompt, greeting or tools. The translate model never speaks a greeting and ignores a prompt, and instructions, tools or `media_resolution` can close the session.
+- `GOOGLE_API_KEY`, `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE` are all required. If any is missing the backend sets no agent and the routes return 500.
+- Do not set `mllm.enable` in the agent. It stops the RTM metrics messages, and the metrics panel stays empty.
+- `AGENT_BACKEND_URL` must be set for the web process. Without it Next registers no rewrites and every `/api/*` call returns 404.
+- Do not add `web/app/api/**/route.ts` handlers; `verify:web:api` fails on them.
+- The token must be issued for a concrete non-zero UID, because RTM rejects UID 0.
+- CORS is open (`*`) for local use. Restrict it before exposing the backend publicly.
+
+## Related docs
+
+- [README](../../README.md): setup and run steps.
+- [L0 repo card](L0_repo_card.md): identity and index of the L1 docs.
+- [L1/01_setup.md](L1/01_setup.md): setup, env and command reference.
+- [L1/02_architecture.md](L1/02_architecture.md): request flow and topology.
+- [L1/05_workflows.md](L1/05_workflows.md): common modification workflows.
+- [L1/06_interfaces.md](L1/06_interfaces.md): routes, rewrites, env and event contracts.
+- [L1/07_gotchas.md](L1/07_gotchas.md): detailed pitfalls.
+- [L1/L2/managed_agent_config.md](L1/L2/managed_agent_config.md): full agent config.
+- [L1/L2/session_lifecycle.md](L1/L2/session_lifecycle.md): RTC, RTM and session orchestration.
+- [L1/L2/verification_scripts.md](L1/L2/verification_scripts.md): each verify script.
+- [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md): recreating this recipe from scratch.

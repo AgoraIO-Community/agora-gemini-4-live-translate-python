@@ -20,6 +20,6 @@ tools, idle timeout, or string-uid keys are sent. `asr`, `llm`, and `tts` never 
 options bind the agent UID and requester UID to one RTC channel with a one-hour token. The service stores active sessions
 for stop calls and has a stateless fallback when needed.
 
-Verify with `server/venv/bin/python3 -m pytest server/tests` from the demo root.
+Verify with `(cd server && venv/bin/python3 -m pip install -r requirements-dev.txt && venv/bin/python3 -m pytest tests)`.
 A live check should start an agent, confirm its session `get_info().status` is
 `RUNNING`, and stop it in a `finally` block.

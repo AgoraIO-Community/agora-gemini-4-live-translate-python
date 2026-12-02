@@ -97,8 +97,8 @@ def test_explicit_translate_model_is_accepted(fake_env, monkeypatch):
     assert captured["mllm"]["params"]["model"] == "gemini-4-live-translate"
 
 
-@pytest.mark.parametrize("model", ["gemini-4-live", "models/gemini-3.8-live", "unknown", ""])
-def test_other_models_are_rejected(fake_env, model):
+@pytest.mark.parametrize("model", ["not-a-real-model", "models/gemini-3.8-live", "unknown", ""])
+def test_invalid_models_are_rejected(fake_env, model):
     agent = _fresh_agent_module()
     with pytest.raises(ValueError, match="Invalid model"):
         asyncio.run(agent.Agent().start(channel_name="c", agent_uid=1, user_uid=2, model=model))

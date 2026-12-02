@@ -91,8 +91,8 @@ def test_start_agent_validation_errors_are_400_with_real_agent(fake_env, server_
         ({"thinkingLevel": "low"}, "thinking_level is not supported by gemini-4-live-translate"),
         ({"model": "gemini-4-live-translate", "translateTo": "es", "thinkingLevel": "high"},
          "thinking_level is not supported by gemini-4-live-translate"),
-        ({"model": "gemini-4-live"}, "Invalid model"),
-        ({"model": "gemini-4-live", "translateTo": "es"}, "Invalid model"),
+        ({"model": "not-a-real-model"}, "Invalid model"),
+        ({"model": "not-a-real-model", "translateTo": "es"}, "Invalid model"),
         ({"model": "models/gemini-3.8-live"}, "Invalid model"),
         ({"model": ""}, "Invalid model"),
     ):
