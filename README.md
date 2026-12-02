@@ -53,15 +53,16 @@ Fill in `server/.env.local` (the Agora CLI can write the Agora values for you: `
 | `AGORA_APP_ID` | `server/.env.local` | Agora App ID |
 | `AGORA_APP_CERTIFICATE` | `server/.env.local` | Agora App Certificate (server only) |
 | `GOOGLE_API_KEY` | `server/.env.local` | Google API key for Gemini Live (server only) |
-| `AGENT_BACKEND_URL` | `web/.env.local` (see `web/.env.local.example`) | Where Next.js rewrites `/api/*`. Defaults to `http://localhost:8000`; the dev scripts set it for you. |
+| `AGENT_BACKEND_URL` | `web/.env.local` (see `web/.env.local.example`) | Where Next.js rewrites `/api/*`. There is no default: when unset, Next.js registers no rewrites and `/api/*` returns 404. `bun run dev` sets it to `http://localhost:8000` and `bun run dev:parallel` sets it to `http://localhost:8110`; set it yourself only when running Next.js another way. |
 
 Then start both processes:
 
 ```bash
-bun run dev:parallel
+bun run dev            # FastAPI on http://localhost:8000, Next.js with AGENT_BACKEND_URL=http://localhost:8000
+bun run dev:parallel   # FastAPI on http://localhost:8110, Next.js with AGENT_BACKEND_URL=http://localhost:8110
 ```
 
-FastAPI listens on `http://localhost:8110`. Next.js chooses an available frontend port, so open the Local URL it prints. Pick a target language, optionally turn on the echo toggle, press **Start Translating**, and speak.
+Use `bun run dev:parallel` when port 8000 is already taken (for example by another recipe). Next.js chooses an available frontend port, so open the Local URL it prints. Pick a target language, optionally turn on the echo toggle, press **Start Translating**, and speak.
 
 The backend depends on the published [`agora-agents`](https://pypi.org/project/agora-agents/) package, pinned to `2.16.0` in `server/requirements.txt` and `pyproject.toml`.
 

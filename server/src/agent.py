@@ -92,8 +92,8 @@ class Agent:
         if echo_target_language is not None and not isinstance(echo_target_language, bool):
             raise ValueError("echo_target_language must be a boolean")
 
-        # gemini-4-live-translate uses the GA Gemini Live path: the SDK sends the same
-        # body as models/gemini-3.8-live (advanced_features.enable_mllm and no
+        # gemini-4-live-translate uses the GA Gemini Live path: the SDK sends
+        # the SDK's GA Gemini Live body (advanced_features.enable_mllm and no
         # mllm.enable, the https Developer API url, the default voice and audio
         # scenario) and handles routing from the model name alone. Do not set url, voice, or headers here.
         # transcribe_agent/transcribe_user feed the client transcript panel: the user
