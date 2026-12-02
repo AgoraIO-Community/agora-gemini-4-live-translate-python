@@ -85,7 +85,7 @@ There is **no ESLint config file** in `web/` — Biome is the only TS/JS linter.
 
 - Commit messages follow conventional commits: `type: description` or `type(scope): description`, lowercase after the prefix, present tense.
 - Branch names use `type/short-description`, lowercase and hyphen-separated.
-- Do not mention AI tool names in commit messages or PR descriptions; do not add `Co-Authored-By` trailers.
+- Keep commit messages and PR descriptions free of tool names and attribution trailers.
 - `AGENTS.md` is the authoritative contributor guide for git conventions and doc commands.
 
 ## Related Deep Dives

@@ -17,7 +17,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
 	title: "Speak and hear it translated | Agora",
 	description:
-		"Python + FastAPI quickstart: live speech translation with Gemini 4 Live Translate (early access) on Agora's Conversational AI Engine, with source and translated transcripts.",
+		"Python + FastAPI quickstart: live speech translation with Gemini 4 Live Translate on Agora's Conversational AI Engine, with source and translated transcripts.",
 	icons: {
 		icon: [
 			{ url: "/favicon.ico" },

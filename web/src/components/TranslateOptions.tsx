@@ -1,6 +1,6 @@
 'use client';
 
-// This quickstart always uses gemini-4-live-translate (EAP host, early access).
+// This quickstart always uses gemini-4-live-translate.
 // The server fixes the model; the browser only picks the target language.
 export const TRANSLATE_MODEL = 'gemini-4-live-translate';
 

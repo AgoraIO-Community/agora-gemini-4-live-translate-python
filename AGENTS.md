@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-This guide is for coding agents making changes in `agora-gemini-4-live-translate-python`, a live speech translation quickstart for `gemini-4-live-translate` (EAP).
+This guide is for coding agents making changes in `agora-gemini-4-live-translate-python`, a live speech translation quickstart for `gemini-4-live-translate`.
 
 ## How to Load
 
@@ -25,7 +25,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Backend: Python FastAPI in `server`
 - Web API facade: Next rewrites in `web/next.config.ts`
 - Auth: Token007 generated from `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`
-- Agent config: translate-only. The model is fixed to `gemini-4-live-translate` (`TRANSLATE_MODEL` in `server/src/agent.py`); an optional `model` field must equal it or the backend returns 400 `Invalid model`. The pre-call card (`web/src/components/TranslateOptions.tsx`) picks `translateTo` (vendor allow-list `TRANSLATE_LANGUAGES`, default `es`) and `echoTargetLanguage` (default false). Any `thinkingLevel` gets a 400 (`thinking_level is not supported by gemini-4-live-translate`). No prompt, greeting, or tools are sent (live-tested: the translate model never speaks a greeting and ignores a prompt). The transcript labels the user as "Source" and the agent as "Translation". The `/join` body is the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM (`enable_rtm`, `parameters.data_channel`), `translate_to`/`echo_target_language`, `transcribe_agent`/`transcribe_user`, and `enable_metrics`/`enable_error_message`; keep it that way and update `server/tests/test_agent.py` if it changes. Never hand-roll the URL, voice, or headers; the SDK picks the EAP host and `agora-feature: gemini` header from the model name. The SDK is the unpublished `preview-gemini-eap` build installed editable (temporary). GOOGLE_API_KEY is required. For the conversational model, see `agora-gemini-4-live-python`.
+- Agent config: translate-only. The model is fixed to `gemini-4-live-translate` (`TRANSLATE_MODEL` in `server/src/agent.py`); an optional `model` field must equal it or the backend returns 400 `Invalid model`. The pre-call card (`web/src/components/TranslateOptions.tsx`) picks `translateTo` (vendor allow-list `TRANSLATE_LANGUAGES`, default `es`) and `echoTargetLanguage` (default false). Any `thinkingLevel` gets a 400 (`thinking_level is not supported by gemini-4-live-translate`). No prompt, greeting, or tools are sent (the translate model never speaks a greeting and ignores a prompt). The transcript labels the user as "Source" and the agent as "Translation". The `/join` body is the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM (`enable_rtm`, `parameters.data_channel`), `translate_to`/`echo_target_language`, `transcribe_agent`/`transcribe_user`, and `enable_metrics`/`enable_error_message`; keep it that way and update `server/tests/test_agent.py` if it changes. Never hand-roll the URL, voice, or headers; the SDK routes the session for this model automatically. The SDK is the published `agora-agents==2.16.0` from PyPI. GOOGLE_API_KEY is required. For the conversational model, see `agora-gemini-4-live-python`.
 
 ## Supported Modes
 
@@ -159,8 +159,7 @@ Before finishing a change:
 
 ### General rules
 
-- **No AI tool names** — never mention claude, cursor, copilot, cody, aider, gemini, codex, chatgpt, or gpt-3/4 in commit messages or PR descriptions.
-- **No Co-Authored-By trailers** — omit AI attribution lines.
+- **No tool attribution** — keep commit messages and PR descriptions free of tool names and attribution trailers.
 - **No `--no-verify`** — let git hooks run normally.
 - **No git config changes** — do not modify `user.name` or `user.email`.
 
@@ -170,7 +169,6 @@ Before finishing a change:
 | --------------- | ------------------------------------------------------------ |
 | generate docs   | No `docs/ai/` directory exists yet                           |
 | update docs     | Code changed since the `Last Reviewed` date in L0            |
-| test docs       | Verify docs give agents the right context (writes `docs/ai/test-results.md`) |
 | fix docs        | Close findings from a docs review or test run                |
 
 The generator and tester live in the [AgoraIO-Community/ai-devkit](https://github.com/AgoraIO-Community/ai-devkit) skill set. See the [progressive disclosure standard](https://github.com/AgoraIO-Community/ai-devkit/blob/main/docs/progressive-disclosure-standard.md) for the full specification.

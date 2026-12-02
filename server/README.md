@@ -76,7 +76,7 @@ agora project use my-first-voice-agent
 agora project env write .env.local
 ```
 
-**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM, and this demo always uses `gemini-4-live-translate` (EAP). The browser sends `translateTo` (vendor allow-list, default `es`) and `echoTargetLanguage` (default false); any other `model` or any `thinkingLevel` returns 400. The FastAPI sample uses `AsyncAgora`; the SDK routes the session to the EAP host with the `agora-feature: gemini` header automatically. The EAP-capable `agora-agents` is unpublished: install the `preview-gemini-eap` worktree editable (`AGORA_AGENTS_SDK_PATH=... bash scripts/setup_venv.sh`).
+**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM, and this demo always uses `gemini-4-live-translate`. The browser sends `translateTo` (vendor allow-list, default `es`) and `echoTargetLanguage` (default false); any other `model` or any `thinkingLevel` returns 400. The FastAPI sample uses `AsyncAgora`; the SDK handles routing for this model automatically.
 
 ### 2. Install Dependencies
 
@@ -152,6 +152,6 @@ The repo-level `bun run verify:local:fastapi` check exercises this FastAPI app t
 This project uses `agora-agents` (import `agora_agent`):
 - Package: `agora_agent`
 - Agent builder: `agora_agent.agentkit.Agent` with fluent `.with_llm()` / `.with_tts()` / `.with_stt()` API
-- Preview vendor: `GeminiLive` from `agora_agent.agentkit.preview`
-- The Gemini session uses the preview gateway and routes to the preview host with its feature gate (set by the SDK)
+- Vendor: `GeminiLive` from `agora_agent.agentkit`
+- The SDK routes the Gemini session for the model automatically
 - Token: `agora_agent.agentkit.token.generate_convo_ai_token`

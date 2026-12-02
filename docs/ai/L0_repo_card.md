@@ -1,12 +1,12 @@
 # agora-gemini-4-live-translate-python — Repo Card
 
-> Live speech translation with Gemini 4 Live Translate (`gemini-4-live-translate`, EAP only): Next.js client + FastAPI backend using the unpublished preview-gemini-eap Agora Agent SDK (editable install). The conversational version is `agora-gemini-4-live-python`.
+> Live speech translation with Gemini 4 Live Translate (`gemini-4-live-translate`): Next.js client + FastAPI backend using the published `agora-agents` SDK (2.16.0). The conversational version is `agora-gemini-4-live-python`.
 
 ## Identity
 
 | Field         | Value                                                                |
 | ------------- | -------------------------------------------------------------------- |
-| Demo | `agora-gemini-4-live-translate-python` (local SDK workspace) |
+| Demo | `agora-gemini-4-live-translate-python` (AgoraIO-Community) |
 | Type          | `distributed-system` (single repo, two co-located processes)         |
 | Language      | Python 3.10+ (FastAPI + uvicorn) backend + Next.js 16 / React 19 web  |
 | Deploy Target | `web/` as Next.js app, `server/` as a reachable FastAPI service      |

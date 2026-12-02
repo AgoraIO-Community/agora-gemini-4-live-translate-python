@@ -1,4 +1,4 @@
-"""Gemini preview agent wiring and lifecycle tests (no cloud requests)."""
+"""Gemini agent wiring and lifecycle tests (no cloud requests)."""
 import asyncio
 import json
 import sys
@@ -145,7 +145,7 @@ def test_accepts_allow_listed_codes(fake_env, monkeypatch, code):
     assert captured["mllm"]["params"]["translate_to"] == code
 
 
-def test_routes_to_eap_host_without_hand_rolled_url(fake_env, monkeypatch):
+def test_routes_without_hand_rolled_url(fake_env, monkeypatch):
     agent = _fresh_agent_module()
     _, _, captured = _capture_start(monkeypatch, agent, channel_name="c", agent_uid=1, user_uid=2)
     # The SDK supplies the GA url default; the recipe sets neither url nor headers.
@@ -154,7 +154,7 @@ def test_routes_to_eap_host_without_hand_rolled_url(fake_env, monkeypatch):
     assert "agora-feature" not in inspect.getsource(agent)
 
 
-def test_stop_uses_active_session_then_preview_fallback(fake_env, monkeypatch):
+def test_stop_uses_active_session_then_stateless_fallback(fake_env, monkeypatch):
     agent = _fresh_agent_module()
 
     class FakeSession:

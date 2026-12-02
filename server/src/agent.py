@@ -43,12 +43,12 @@ class Agent:
 
         self.google_api_key = os.getenv("GOOGLE_API_KEY")
         if not self.google_api_key:
-            raise ValueError("GOOGLE_API_KEY is required for the Gemini preview providers")
+            raise ValueError("GOOGLE_API_KEY is required for Gemini Live")
 
         if not self.app_id or not self.app_certificate:
             raise ValueError("AGORA_APP_ID and AGORA_APP_CERTIFICATE are required")
 
-        # The session detects the Gemini MLLM and pins its preview route and gate.
+        # The SDK handles routing for the Gemini MLLM model automatically.
         self.client = AsyncAgora(
             area=Area.US,
             app_id=self.app_id,
@@ -95,15 +95,13 @@ class Agent:
         # gemini-4-live-translate uses the GA Gemini Live path: the SDK sends the same
         # body as models/gemini-3.8-live (advanced_features.enable_mllm and no
         # mllm.enable, the https Developer API url, the default voice and audio
-        # scenario) and picks the EAP host and its feature-gate header from
-        # the model name alone. Do not set url, voice, or headers here.
+        # scenario) and handles routing from the model name alone. Do not set url, voice, or headers here.
         # transcribe_agent/transcribe_user feed the client transcript panel: the user
         # transcript is the source speech and the agent transcript is the translation.
         #
-        # No instructions, greeting, or tools are sent. Live-tested on the EAP host:
-        # the translate model never speaks a greeting and ignores a prompt, and the SDK
-        # preview guide warns that a translating session can close with a Gemini 1007
-        # on instructions, tools, or media_resolution.
+        # No instructions, greeting, or tools are sent. The translate model
+        # never speaks a greeting and ignores a prompt, and a translating session can
+        # close with a Gemini 1007 on instructions, tools, or media_resolution.
         mllm = GeminiLive(
             api_key=self.google_api_key,
             model=TRANSLATE_MODEL,
@@ -194,7 +192,7 @@ class Agent:
                     exc_info=True,
                 )
 
-        # A stateless stop still needs Gemini's preview host and feature gate.
+        # A stateless stop must use the same Gemini routing as the session.
         preview_agents, _ = create_preview_session_clients(
             self.client, [PreviewFeatures.GEMINI]
         )

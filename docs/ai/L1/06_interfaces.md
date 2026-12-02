@@ -70,8 +70,7 @@ defaults to `es`, and any code off the allow-list is a 400. `echoTargetLanguage`
 `thinkingLevel` is a 400 (`thinking_level is not supported by gemini-4-live-translate`). No prompt,
 greeting, tools, or VAD settings are sent. The `/join` body is the SDK's GA Gemini Live body: `advanced_features {enable_mllm, enable_rtm}`,
 `agent_rtc_uid`, `channel`, `mllm {vendor, url, api_key, params {model, voice, translate_to, echo_target_language, transcribe_agent, transcribe_user}}`, `parameters {audio_scenario: "default", data_channel: "rtm", enable_metrics, enable_error_message}`,
-`remote_rtc_uids`, `token`; `asr`, `llm`, `tts`, and `mllm.enable` are absent (`mllm.enable` would stop RTM `message.metrics`). The session selects the Agora
-preview route and feature header automatically, then starts in the requester's
+`remote_rtc_uids`, `token`; `asr`, `llm`, `tts`, and `mllm.enable` are absent (`mllm.enable` would stop RTM `message.metrics`). The SDK handles routing for this model automatically, then the session starts in the requester's
 RTC channel. No separate STT, LLM, or TTS vendor is configured.
 
 ## RTM Event Shapes (Client-Side)

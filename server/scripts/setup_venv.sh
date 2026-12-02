@@ -20,12 +20,3 @@ rm -rf venv
 "$python_bin" -m venv venv
 venv/bin/python3 -m pip install --upgrade pip
 PIP_INDEX_URL=https://pypi.org/simple venv/bin/python3 -m pip install -r requirements.txt
-
-# TEMPORARY: gemini-4-live-translate (EAP) needs the unpublished preview-gemini-eap build of
-# agora-agents. Point AGORA_AGENTS_SDK_PATH at that worktree to install it editable.
-if [[ -n "${AGORA_AGENTS_SDK_PATH:-}" ]]; then
-  PIP_INDEX_URL=https://pypi.org/simple venv/bin/python3 -m pip install -e "$AGORA_AGENTS_SDK_PATH"
-else
-  echo "AGORA_AGENTS_SDK_PATH is not set. Install the preview SDK with:" >&2
-  echo "  venv/bin/python3 -m pip install -e /path/to/agora-agents-python  (branch preview-gemini-eap)" >&2
-fi

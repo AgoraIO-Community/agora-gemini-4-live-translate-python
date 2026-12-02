@@ -1,11 +1,10 @@
 [project]
 name = "agora-gemini-4-live-translate-python"
 version = "0.1.0"
-description = "Agora Conversational AI live speech translation with Gemini 4 Live Translate (gemini-4-live-translate, EAP)"
+description = "Agora Conversational AI live speech translation with Gemini 4 Live Translate (gemini-4-live-translate)"
 requires-python = ">=3.10"
 dependencies = [
-    # TEMPORARY: agora-agents with gemini-4-live-translate (EAP) support is unpublished. Install it
-    # editable from the preview-gemini-eap worktree (see README) instead of from PyPI.
+    "agora-agents==2.16.0",
     "fastapi>=0.100.0",
     "python-dotenv>=1.0.0",
     "requests>=2.31.0",

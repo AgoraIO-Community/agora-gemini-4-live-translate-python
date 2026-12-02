@@ -7,11 +7,10 @@
 ```
 package.json              # JS workspace (web/); bun-driven orchestration scripts
 bun.lock
-pyproject.toml            # uv metadata; maps agora-agents to the sibling preview SDK
+pyproject.toml            # uv metadata; pins agora-agents==2.16.0
 README.md                 # Setup + commands
 ARCHITECTURE.md           # Top-level environment model
 AGENTS.md                 # Contributor entry point
-CLAUDE.md                 # Pointer to AGENTS.md
 LICENSE
 
 web/                      # Next.js 16 app (workspace member)

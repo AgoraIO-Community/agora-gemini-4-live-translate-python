@@ -74,7 +74,7 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 
 The browser picks a target language and echo setting; the backend always uses `gemini-4-live-translate`.
 FastAPI passes it to `GeminiLive`, which builds the GA Gemini Live body (https url, `Puck` voice,
-`advanced_features.enable_mllm`, no `mllm.enable`) and picks the preview host and feature gate from the model name. `gemini-4-live-translate` adds `translate_to` and
+`advanced_features.enable_mllm`, no `mllm.enable`) and routes the session for this model automatically. `gemini-4-live-translate` adds `translate_to` and
 `echo_target_language` and sends no prompt or greeting. The one `GeminiLive`
 provider handles speech input and translated speech output. RTM transcript/state/metrics/error delivery
 is enabled; tools are disabled. Session idle timeout is 30 seconds and expiry is one hour.

@@ -21,7 +21,7 @@ invariants:
     summary: Backend resolves missing, zero, or negative UIDs before issuing RTC+RTM tokens.
 stable_contracts:
   - id: env.required
-    summary: AGORA_APP_ID, AGORA_APP_CERTIFICATE, and GOOGLE_API_KEY are required by FastAPI (no new secrets for EAP); AGENT_BACKEND_URL is required by deployed web rewrites.
+    summary: AGORA_APP_ID, AGORA_APP_CERTIFICATE, and GOOGLE_API_KEY are required by FastAPI; AGENT_BACKEND_URL is required by deployed web rewrites.
   - id: api.core-routes
     summary: GET /api/get_config, POST /api/startAgent, and POST /api/stopAgent remain the browser-facing contract.
   - id: response.envelope
@@ -30,13 +30,13 @@ stable_contracts:
 
 # Recipe Contract
 
-This recipe (`agora-gemini-4-live-translate-python`, carved out of the combined Gemini EAP recipe) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client. The conversational version (`gemini-4-live`) is `agora-gemini-4-live-python`.
+This recipe (`agora-gemini-4-live-translate-python`) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client. The conversational version (`gemini-4-live`) is `agora-gemini-4-live-python`.
 
 ## Recipe Role
 
 - Role: `base` quickstart recipe.
 - Target audience: developers bootstrapping a production-style Conversational AI app with a Python FastAPI backend and Next.js web client.
-- Reuse model: install the unpublished preview SDK editable (temporary), configure three secrets, run, then customize the MLLM or UI.
+- Reuse model: install the published `agora-agents==2.16.0` SDK, configure three secrets, run, then customize the MLLM or UI.
 
 ## Recipe Scope
 
@@ -45,7 +45,7 @@ This base recipe provides a copyable split-process starter with:
 - Python FastAPI token generation and managed agent lifecycle.
 - Next.js browser UI with RTC audio, RTM events, transcript, metrics, and connection status.
 - Rewrite-only `/api/*` browser facade that hides backend placement.
-- One Gemini MLLM (`gemini-4-live-translate`, EAP) handles speech in and translated speech out end to end; there is no separate STT, LLM, or TTS stage.
+- One Gemini MLLM (`gemini-4-live-translate`) handles speech in and translated speech out end to end; there is no separate STT, LLM, or TTS stage.
 - Contract and local smoke verification that do not require live Agora calls.
 
 ## Baseline Implementation Guidance
@@ -89,19 +89,23 @@ Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK bui
 ## Internal / Subject to Change
 
 - Exact visual layout, component composition, Tailwind classes, and asset choices under `web/src/components/`.
-- The EAP model ID (it may change when the EAP ends), VAD timing, and voice IDs; update docs and tests when changing them.
+- The model ID, VAD timing, and voice IDs; update docs and tests when changing them.
 - In-memory `Agent._sessions` implementation details; the stable behavior is start by channel/user and stop by returned `agent_id`.
 - Verification implementation internals under `web/scripts/`; the stable surface is the root script names and what they assert.
-- `agora-agents` SDK minor-version behavior; this recipe currently requires the unpublished `preview-gemini-eap` build and will pin a release once published.
+- `agora-agents` SDK minor-version behavior; this recipe pins `agora-agents==2.16.0`.
 
-## EAP and preview caveats
+## Model notes
 
-- This recipe targets the early-access (EAP) model `gemini-4-live-translate`. It runs only on the Agora EAP host behind the `agora-feature: gemini` header (the SDK adds both); access depends on your Agora and Google accounts being enabled for the EAP.
-- **Temporary SDK install.** EAP support lives in the unpublished `preview-gemini-eap` branch of `agora-agents-python`. Until it is published, install it editable into `server/venv`: `AGORA_AGENTS_SDK_PATH=/path/to/agora-agents-python bash server/scripts/setup_venv.sh`, or `server/venv/bin/python3 -m pip install -e /path/to/agora-agents-python`. When the SDK ships, replace this with a pinned `agora-agents` release in `server/requirements.txt` and `pyproject.toml`.
-- Do not hand-roll the URL, voice, or headers. The EAP models follow the GA Gemini Live path: the SDK sends the same body as `models/gemini-3.8-live` (`advanced_features.enable_mllm: true` with no `mllm.enable`, url `https://generativelanguage.googleapis.com`, voice `Puck`, `parameters.audio_scenario: "default"`) and picks the preview host and `agora-feature: gemini` header from the model name alone.
+- The SDK handles routing for `gemini-4-live-translate` automatically; do not hand-roll the URL, voice, or headers. The SDK sends the Gemini Live body (`advanced_features.enable_mllm: true` with no `mllm.enable`, url `https://generativelanguage.googleapis.com`, voice `Puck`, `parameters.audio_scenario: "default"`).
+- The SDK dependency is the published `agora-agents==2.16.0` from PyPI (`server/requirements.txt`, `pyproject.toml`); `bun run setup` installs it into `server/venv`.
 - `gemini-4-live-translate` (Live Translate) is speech in, translated speech out. `translateTo` must be on the vendor allow-list: `es fr ja pt zh ko hi ar de pt-BR pt-PT zh-CN zh-Hans cmn`. Codes such as `es-ES`, `en-US`, `ja-JP`, `de-DE`, `ko-KR`, `es-MX`, and `spa` fail mid-stream with an opaque `1007` close, so the backend returns 400 for them. `echoTargetLanguage` defaults to false.
-- While translating, the Agora extension drops instructions, tools, and `media_resolution`, so the backend sends no prompt, greeting, or tools: live-tested, the translate model never spoke a greeting and translated the question instead of following a prompt.
+- While translating, the Agora extension drops instructions, tools, and `media_resolution`, so the backend sends no prompt, greeting, or tools; the translate model never speaks a greeting and ignores a prompt.
 - The translate model has no thinking level; the backend rejects `thinkingLevel` with a 400.
+
+## Related Docs
+
+- [README](../../README.md) — setup and run steps.
+- [Conversational sibling quickstart](https://github.com/AgoraIO-Community/agora-gemini-4-live-python) (`gemini-4-live`).
 
 ## Related Progressive Disclosure Docs
 

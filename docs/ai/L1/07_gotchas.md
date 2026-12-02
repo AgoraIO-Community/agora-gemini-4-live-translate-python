@@ -74,7 +74,7 @@ The fake server replaces `Agent` with `FakeAgent` and is started by `verify:loca
 
 RTM delivery, tool enablement, metrics, error messages, and data channel settings belong in `server/src/agent.py`. The browser only consumes the resulting events; it should not invent server-side agent parameters.
 
-## No `Co-Authored-By` in Commit Messages
+## No Attribution Trailers in Commit Messages
 
 The repo's git history is human-authored. Keep it that way — see `AGENTS.md` "Git Conventions."
 
