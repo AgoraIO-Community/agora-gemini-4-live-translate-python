@@ -56,8 +56,6 @@ Implement these pieces in order:
 
 Use local source first for this recipe version. For current Agora details that can change, use these official references:
 
-- Official Next.js quickstart baseline: `https://github.com/AgoraIO-Conversational-AI/agent-quickstart-nextjs`
-- Python quickstart baseline: `https://github.com/AgoraIO-Conversational-AI/agent-quickstart-python`
 - ConvoAI OpenAPI spec: `https://docs-md.agora.io/api/conversational-ai-api-v2.x.yaml`
 - Current docs index: `https://docs.agora.io/en/llms.txt`
 

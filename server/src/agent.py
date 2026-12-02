@@ -19,7 +19,7 @@ from agora_agent.core.api_error import ApiError
 logger = logging.getLogger("uvicorn.error")
 
 # This quickstart is translate-only: every session uses gemini-4-live-translate.
-# For the conversational model (gemini-4-live), see agora-gemini-4-live-python.
+# For the conversational model (gemini-4-live), see agora-gemini-mllm-python.
 TRANSLATE_MODEL = GeminiLiveModels.LIVE_4_TRANSLATE
 DEFAULT_TRANSLATE_TO = "es"
 # translate_to is a vendor allow-list, not a format. Codes outside it (es-ES, en-US,

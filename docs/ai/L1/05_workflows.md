@@ -20,7 +20,7 @@
 Edit `server/src/agent.py`:
 
 - **Translation options:** the model is fixed (`TRANSLATE_MODEL`). The target-language allow-list lives in `TRANSLATE_LANGUAGES` in `server/src/agent.py` and `web/src/components/TranslateOptions.tsx`; keep both in sync. `DEFAULT_TRANSLATE_TO` (`es`) is set in both places too.
-- **No prompt or greeting:** the translate model ignores a prompt and never speaks a greeting, and a translating session can close with a `1007` on `instructions`, `tools`, or `media_resolution`. Do not add them. For a conversational agent, use `agora-gemini-4-live-python`.
+- **No prompt or greeting:** the translate model ignores a prompt and never speaks a greeting, and a translating session can close with a `1007` on `instructions`, `tools`, or `media_resolution`. Do not add them. For a conversational agent, use `agora-gemini-mllm-python`.
 - **Minimal body:** the `/join` request carries the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM, `translate_to`/`echo_target_language`, the transcribe flags, and the metrics/error flags. There is no VAD, idle timeout, or string-uid flag. Adding any optional key means updating `test_join_body_matches_the_ga_gemini_body` in `server/tests/test_agent.py`.
 - **Session:** `create_async_session(...)` takes channel, UIDs, and `expires_in` (token lifetime, not sent in the body).
 

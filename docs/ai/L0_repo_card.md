@@ -1,6 +1,6 @@
 # agora-gemini-4-live-translate-python — Repo Card
 
-> Live speech translation with Gemini 4 Live Translate (`gemini-4-live-translate`): Next.js client + FastAPI backend using the published `agora-agents` SDK (2.16.0). The conversational version is `agora-gemini-4-live-python`.
+> Live speech translation with Gemini 4 Live Translate (`gemini-4-live-translate`): Next.js client + FastAPI backend using the published `agora-agents` SDK (2.16.0). The conversational version is `agora-gemini-mllm-python`.
 
 ## Identity
 

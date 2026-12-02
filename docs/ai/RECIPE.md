@@ -30,7 +30,7 @@ stable_contracts:
 
 # Recipe Contract
 
-This recipe (`agora-gemini-4-live-translate-python`) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client. The conversational version (`gemini-4-live`) is `agora-gemini-4-live-python`.
+This recipe (`agora-gemini-4-live-translate-python`) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client. The conversational version (`gemini-4-live`) is `agora-gemini-mllm-python`.
 
 ## Recipe Role
 
@@ -105,7 +105,7 @@ Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK bui
 ## Related Docs
 
 - [README](../../README.md) — setup and run steps.
-- [Conversational sibling quickstart](https://github.com/AgoraIO-Community/agora-gemini-4-live-python) (`gemini-4-live`).
+- [Conversational sibling quickstart](https://github.com/AgoraIO-Community/agora-gemini-mllm-python) (`gemini-4-live`).
 
 ## Related Progressive Disclosure Docs
 

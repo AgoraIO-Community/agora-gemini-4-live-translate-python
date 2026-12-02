@@ -4,7 +4,7 @@ Speak and hear it translated. This quickstart pairs a Next.js voice client with 
 
 One `GeminiLive` provider handles audio in and translated audio out end to end; there is no separate STT, LLM, or TTS stage. The agent does not chat or answer questions; it only translates.
 
-Looking for a voice assistant you can talk to? See the conversational quickstart, [agora-gemini-4-live-python](https://github.com/AgoraIO-Community/agora-gemini-4-live-python) (`gemini-4-live`).
+Looking for a voice assistant you can talk to? See the conversational quickstart, [agora-gemini-mllm-python](https://github.com/AgoraIO-Community/agora-gemini-mllm-python) (`gemini-4-live`).
 
 ## How it works
 
