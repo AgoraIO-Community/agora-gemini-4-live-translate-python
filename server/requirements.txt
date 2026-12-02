@@ -1,0 +1,10 @@
+fastapi>=0.100.0
+uvicorn>=0.20.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+# TEMPORARY: gemini-4-live-translate (EAP) needs the unpublished preview-gemini-eap SDK build.
+# Install it editable from the local worktree (see README) until it is published:
+#   pip install -e /path/to/agora-agents-python   (branch preview-gemini-eap)
+# Dependencies of the SDK are pulled in by that install; do not pin agora-agents here.
+# Enables httpx to route through a SOCKS proxy (e.g. all_proxy=socks5://...)
+socksio>=1.0.0
