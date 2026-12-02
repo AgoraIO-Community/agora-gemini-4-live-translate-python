@@ -30,12 +30,12 @@ stable_contracts:
 
 # Recipe Contract
 
-This recipe (`agora-gemini-4-live-translate-python`) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client. The conversational version (`gemini-4-live`) is `agora-gemini-mllm-python`.
+This recipe (`agora-gemini-4-live-translate-python`) defines the reusable surface for a Python-backed live speech translation quickstart with a Next.js web client.
 
 ## Recipe Role
 
 - Role: `base` quickstart recipe.
-- Target audience: developers bootstrapping a production-style Conversational AI app with a Python FastAPI backend and Next.js web client.
+- Target audience: developers bootstrapping a speech translation app with a Python FastAPI backend and Next.js web client.
 - Reuse model: install the published `agora-agents==2.16.0` SDK, configure three secrets, run, then customize the MLLM or UI.
 
 ## Recipe Scope
@@ -45,14 +45,14 @@ This base recipe provides a copyable split-process starter with:
 - Python FastAPI token generation and managed agent lifecycle.
 - Next.js browser UI with RTC audio, RTM events, transcript, metrics, and connection status.
 - Rewrite-only `/api/*` browser facade that hides backend placement.
-- One Gemini MLLM (`gemini-4-live-translate`) handles speech in and translated speech out end to end; there is no separate STT, LLM, or TTS stage.
+- One Gemini MLLM (`gemini-4-live-translate`) handles speech in and translated speech out.
 - Contract and local smoke verification that do not require live Agora calls.
 
 ## Baseline Implementation Guidance
 
 This Gemini demo is adapted from the Python-backed Agora quickstart. Use its source and progressive disclosure docs as the starting point for further customization.
 
-Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK builder fields, token behavior, and RTM event details can drift. For a new baseline implementation, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
+Do not recreate the Agora ConvoAI integration from memory, since SDK fields and RTM events can drift. For a new baseline, follow [L1/L2/from_scratch_bootstrap.md](L1/L2/from_scratch_bootstrap.md) while copying verified patterns from this repo.
 
 ## Extension Points
 
@@ -105,7 +105,6 @@ Do not recreate Agora ConvoAI integration from memory. Provider schemas, SDK bui
 ## Related Docs
 
 - [README](../../README.md) — setup and run steps.
-- [Conversational sibling quickstart](https://github.com/AgoraIO-Community/agora-gemini-mllm-python) (`gemini-4-live`).
 
 ## Related Progressive Disclosure Docs
 
