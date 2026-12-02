@@ -16,7 +16,7 @@ From this folder:
 bun run setup
 ```
 
-This creates `server/venv`, installs the backend dependencies, and copies `server/.env.example` to `server/.env.local`. Fill in the values below (the Agora CLI can write the Agora ones: `agora project env write server/.env.local`).
+This creates `server/venv`, installs the backend and web dependencies, and copies `server/.env.example` to `server/.env.local`. Fill in the values below (the Agora CLI can write the Agora ones: `agora project env write server/.env.local`).
 
 | Variable | File | Description |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ This creates `server/venv`, installs the backend dependencies, and copies `serve
 Start both processes:
 
 ```bash
-bun run dev            # FastAPI on :8000, Next.js on the next free port
+bun run dev            # FastAPI on :8000, Next.js on :3000 (or the next free port)
 bun run dev:parallel   # FastAPI on :8110, use this if port 8000 is taken
 ```
 
@@ -41,11 +41,11 @@ Open the Local URL that Next.js prints, pick a target language, press Start Tran
 - The agent listens to your audio and speaks the translation. It does not chat, and it stays silent until you speak.
 - The web UI shows what you said and the translation as two transcripts over RTM.
 
-Agent settings live in `server/src/agent.py`.
+## Request options
 
-## Settings
+The web UI sends these to `POST /api/startAgent`. Defaults and the language allow-list live in `server/src/agent.py`.
 
-| Setting | Default | Description |
+| Option | Default | Description |
 | --- | --- | --- |
 | `translateTo` | `es` | Target language |
 | `echoTargetLanguage` | `false` | Also speak input that is already in the target language |
@@ -55,8 +55,7 @@ Supported language codes: `es`, `fr`, `ja`, `pt`, `zh`, `ko`, `hi`, `ar`, `de`, 
 ## Verify
 
 ```bash
-cd server && venv/bin/python3 -m pytest tests
-cd ..
+(cd server && venv/bin/python3 -m pip install -r requirements-dev.txt && venv/bin/python3 -m pytest tests)
 bun run verify
 bun run verify:local:fastapi
 bun run verify:web:proxy

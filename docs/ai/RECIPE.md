@@ -2,7 +2,7 @@
 recipe_version: 0.1.0
 recipe_slug: agora-gemini-4-live-translate-python
 recipe_name: Gemini 4 Live Translate Speech Translation for Python
-recipe_status: experimental
+recipe_status: stable
 extension_points:
   - id: api.routes
     name: Browser-facing API routes
@@ -152,10 +152,14 @@ API contract (all successful responses are `{ "code": 0, "msg": "success", "data
 ```bash
 bun run verify                                  # doctor, API contract check, web build
 bun run build                                   # Next.js production build
-cd server && venv/bin/python3 -m pytest tests   # backend tests (pytest, httpx)
+(cd server && venv/bin/python3 -m pip install -r requirements-dev.txt && venv/bin/python3 -m pytest tests)   # backend tests (pytest, httpx)
 ```
 
 With real credentials in `server/.env.local`, `bun run verify:local` adds a backend compile check, a fake-FastAPI smoke test and a proxy check. Success is every command exiting 0. In the running app, the transcript shows your speech and its translation, the agent speaks the translation, and the metrics panel shows latency values.
+
+## Deploy
+
+Deploy `web/` and `server/` separately. Set `AGENT_BACKEND_URL` to the public FastAPI URL, and keep the Agora App Certificate and Google API key on the server.
 
 ## Gotchas
 
