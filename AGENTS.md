@@ -33,7 +33,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 
 - Run from the repo root with `bun run dev`.
 - `bun run dev:parallel` starts FastAPI on `http://localhost:8110`; Next.js chooses an available frontend port.
-- The web app calls `/api/*`; Next rewrites those requests to the Python service through `AGENT_BACKEND_URL=http://localhost:8000`.
+- The web app calls `/api/*`; Next rewrites those requests to the Python service through `AGENT_BACKEND_URL` (`http://localhost:8000` under `bun run dev`, `http://localhost:8110` under `bun run dev:parallel`).
 
 ### Deployment
 

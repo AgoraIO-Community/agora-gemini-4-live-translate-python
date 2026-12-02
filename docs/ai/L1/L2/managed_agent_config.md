@@ -6,7 +6,7 @@ Read this when changing the Python demo's model or session options.
 `GOOGLE_API_KEY` from `server/.env.local`. It constructs `AsyncAgora` and an
 `AgoraAgent` with one `GeminiLive` provider. The model is always
 `gemini-4-live-translate` (`GeminiLiveModels.LIVE_4_TRANSLATE`). It follows the GA
-Gemini Live path: the SDK sends the `models/gemini-3.8-live` body (`advanced_features.enable_mllm` with no `mllm.enable`, url
+Gemini Live path: the SDK sends its GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, url
 `https://generativelanguage.googleapis.com`, voice `Puck`, `parameters.audio_scenario: "default"`)
 and routes the session for this model automatically; do not set url, voice, or headers in the recipe.
 
