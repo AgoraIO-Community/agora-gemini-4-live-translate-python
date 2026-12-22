@@ -7,7 +7,7 @@
 ```
 package.json              # JS workspace (web/); bun-driven orchestration scripts
 bun.lock
-pyproject.toml            # uv metadata; pins agora-agents==2.16.0
+pyproject.toml            # uv metadata; pins agora-agents==3.0.0b1
 README.md                 # Setup + commands
 ARCHITECTURE.md           # Top-level environment model
 AGENTS.md                 # Contributor entry point

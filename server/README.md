@@ -76,7 +76,7 @@ agora project use my-first-voice-agent
 agora project env write .env.local
 ```
 
-**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM, and this demo always uses `gemini-4-live-translate`. The browser sends `translateTo` (vendor allow-list, default `es`) and `echoTargetLanguage` (default false); any other `model` or any `thinkingLevel` returns 400. The FastAPI sample uses `AsyncAgora`; the SDK handles routing for this model automatically.
+**Note**: This demo needs `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, and `GOOGLE_API_KEY` in `.env.local`. `GeminiLive` is an end-to-end voice MLLM, and this demo always uses `gemini-4-live-translate`. The browser sends `translateTo` (vendor allow-list, default `es`) and `echoTargetLanguage` (default false); any other `model` or any `thinkingLevel` returns 400. The FastAPI sample uses `AsyncAgora`; each session is an ephemeral v3 session on `https://agents.api.agora.io`, and the SDK adds the `agora-feature: gemini` header automatically. `agora-agents==3.0.0b1` (the v3 SDK, a pre-release pinned exactly) is installed by `bash scripts/setup_venv.sh`.
 
 ### 2. Install Dependencies
 
@@ -153,5 +153,5 @@ This project uses `agora-agents` (import `agora_agent`):
 - Package: `agora_agent`
 - Agent builder: `agora_agent.agentkit.Agent` with fluent `.with_llm()` / `.with_tts()` / `.with_stt()` API
 - Vendor: `GeminiLive` from `agora_agent.agentkit`
-- The SDK routes the Gemini session for the model automatically
-- Token: `agora_agent.agentkit.token.generate_convo_ai_token`
+- The SDK starts an ephemeral v3 session and adds `agora-feature: gemini` for the model automatically
+- Token: `agora_agent.generate_client_token` (RTC + RTM for the browser)

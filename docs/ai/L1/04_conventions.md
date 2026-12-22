@@ -30,10 +30,10 @@ There is **no ESLint config file** in `web/` — Biome is the only TS/JS linter.
 
 | Model                    | Lives in           | Fields                                        |
 | ------------------------ | ------------------ | --------------------------------------------- |
-| `StartAgentRequest`      | `server/src/server.py` | `channelName`, `rtcUid`, `userUid`, optional `parameters` |
+| `StartAgentRequest`      | `server/src/server.py` | `channelName`, `rtcUid`, `userUid`, optional `model`, `translateTo`, `echoTargetLanguage` |
 | `StopAgentRequest`       | `server/src/server.py` | `agentId`                                    |
 
-`StartAgentRequest.parameters` is optional — `server.py` only reads `output_audio_codec` from it.
+`StartAgentRequest` has no `parameters` field in v3 (no `output_audio_codec`); extra fields are ignored.
 
 ## JSON Contract Style
 

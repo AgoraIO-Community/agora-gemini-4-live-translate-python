@@ -21,8 +21,8 @@ Edit `server/src/agent.py`:
 
 - **Translation options:** the model is fixed (`TRANSLATE_MODEL`). The target-language allow-list lives in `TRANSLATE_LANGUAGES` in `server/src/agent.py` and `web/src/components/TranslateOptions.tsx`; keep both in sync. `DEFAULT_TRANSLATE_TO` (`es`) is set in both places too.
 - **No prompt or greeting:** the translate model ignores a prompt and never speaks a greeting, and a translating session can close with a `1007` on `instructions`, `tools`, or `media_resolution`. Do not add them.
-- **Minimal body:** the `/join` request carries the SDK's GA Gemini Live body (`advanced_features.enable_mllm` with no `mllm.enable`, https url, `Puck` voice, default audio scenario) plus RTM, `translate_to`/`echo_target_language`, the transcribe flags, and the metrics/error flags. There is no VAD, idle timeout, or string-uid flag. Adding any optional key means updating `test_join_body_matches_the_ga_gemini_body` in `server/tests/test_agent.py`.
-- **Session:** `create_async_session(...)` takes channel, UIDs, and `expires_in` (token lifetime, not sent in the body).
+- **Minimal body:** the ephemeral session request carries `agent {pipeline {mode: realtime, mllm}}` (no instructions or greeting), `transport` and `lifecycle {max_duration_ms}`; `mllm.params` is `voice: Puck`, `translate_to`/`echo_target_language` and the transcribe flags. There is no VAD or idle timeout. Adding any optional key means updating `test_start_sends_translate_ephemeral_session` in `server/tests/test_agent.py`.
+- **Session:** `create_async_session(...)` takes channel, UIDs, and `max_duration` (seconds, sent as `lifecycle.max_duration_ms`; matches the one-hour token).
 
 After editing, run `bun run verify:backend && bun run verify:web:api`.
 
@@ -60,7 +60,7 @@ bun run dev
 
 ## Token Renewal
 
-The browser receives `token-privilege-will-expire` from RTC and calls `getConfig()` twice — once with the RTC `client.uid`, once with the stored `agoraData.uid`. The Python backend re-issues RTM-capable RTC tokens via `generate_convo_ai_token`. If a request passes `uid=0`, the backend generates a non-zero UID because Agora RTC treats `0` as auto-assign but RTM token subjects cannot use `0`.
+The browser receives `token-privilege-will-expire` from RTC and calls `getConfig()` twice — once with the RTC `client.uid`, once with the stored `agoraData.uid`. The Python backend re-issues RTM-capable RTC tokens via `generate_client_token`. If a request passes `uid=0`, the backend generates a non-zero UID because Agora RTC treats `0` as auto-assign but RTM token subjects cannot use `0`.
 
 ## Update Module Guides After Behavior Changes
 

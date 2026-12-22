@@ -1,6 +1,6 @@
 # agora-gemini-4-live-translate-python
 
-Live speech-to-speech translation with Gemini 4 Live Translate (`gemini-4-live-translate`). A Next.js voice client talks to a FastAPI backend that starts an agent with the Agora Python Agent SDK. You speak in your language and hear the translation in the target language you picked.
+Live speech-to-speech translation with Gemini 4 Live Translate (`gemini-4-live-translate`). A Next.js voice client talks to a FastAPI backend that starts an agent with the Agora Python Agent SDK v3 (`agora-agents==3.0.0b1`) on the Conversational AI v3 platform (`https://agents.api.agora.io`). The v2 version is on the [`v2` branch](https://github.com/AgoraIO-Community/agora-gemini-4-live-translate-python/tree/v2). You speak in your language and hear the translation in the target language you picked.
 
 ## Requirements
 

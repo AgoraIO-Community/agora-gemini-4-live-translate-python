@@ -47,7 +47,7 @@ Until stale copies reappear elsewhere, prefer code + `docs/ai/` as the source of
 
 ## One Token String, Concrete UID
 
-The quickstart deliberately uses `generate_convo_ai_token` for both RTC and RTM to keep setup simple. That only works after FastAPI has resolved a concrete user UID. Do not pass `0` through to RTM login or RTM renewal.
+The quickstart uses one `generate_client_token` token (RTC + RTM, no ConvoAI REST privilege) for both RTC and RTM to keep setup simple. That only works after FastAPI has resolved a concrete user UID. Do not pass `0` through to RTM login or RTM renewal.
 
 ## FastAPI Agent Is a Module-Level Singleton (and Holds Sessions)
 
@@ -72,7 +72,7 @@ The fake server replaces `Agent` with `FakeAgent` and is started by `verify:loca
 
 ## Server-Side Agent Flags
 
-RTM delivery, tool enablement, metrics, error messages, and data channel settings belong in `server/src/agent.py`. The browser only consumes the resulting events; it should not invent server-side agent parameters.
+Agent settings such as tools, transcription flags and session limits belong in `server/src/agent.py` (v3 always delivers transcripts, state, metrics and errors over RTM). The browser only consumes the resulting events; it should not invent server-side agent parameters.
 
 ## No Attribution Trailers in Commit Messages
 

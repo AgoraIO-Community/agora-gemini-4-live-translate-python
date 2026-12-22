@@ -5,18 +5,18 @@ High-level API for managing Agora Conversational AI Agents.
 """
 import logging
 import os
-import time
 from typing import Any, Dict, Optional
 
-from agora_agent import Area, AsyncAgora
+from agora_agent import AsyncAgora
 from agora_agent.agentkit import Agent as AgoraAgent
 from agora_agent.agentkit import GeminiLive
-from agora_agent.agentkit.preview import PreviewFeatures, create_preview_session_clients
 from agora_agent.agentkit.vendors.mllm import GeminiLiveModels
-from agora_agent.agentkit.token import generate_convo_ai_token
-from agora_agent.core.api_error import ApiError
 
 logger = logging.getLogger("uvicorn.error")
+
+# v3 limits, checked before any request is sent.
+MAX_CHANNEL_NAME_BYTES = 64
+MAX_RTC_UID = 2147483647
 
 # This quickstart is translate-only: every session uses gemini-4-live-translate.
 TRANSLATE_MODEL = GeminiLiveModels.LIVE_4_TRANSLATE
@@ -47,9 +47,9 @@ class Agent:
         if not self.app_id or not self.app_certificate:
             raise ValueError("AGORA_APP_ID and AGORA_APP_CERTIFICATE are required")
 
-        # The SDK handles routing for the Gemini MLLM model automatically.
+        # v3 platform client (https://agents.api.agora.io). The session adds the
+        # agora-feature: gemini header for gemini-4-live-translate by itself.
         self.client = AsyncAgora(
-            area=Area.US,
             app_id=self.app_id,
             app_certificate=self.app_certificate,
         )
@@ -62,7 +62,6 @@ class Agent:
         channel_name: str,
         agent_uid: int,
         user_uid: int,
-        output_audio_codec: Optional[str] = None,
         model: Optional[str] = None,
         thinking_level: Optional[str] = None,
         translate_to: Optional[str] = None,
@@ -75,6 +74,10 @@ class Agent:
             raise ValueError("agent_uid is required and cannot be empty")
         if user_uid <= 0:
             raise ValueError("user_uid is required and cannot be empty")
+        if len(channel_name.encode("utf-8")) > MAX_CHANNEL_NAME_BYTES:
+            raise ValueError(f"channel_name must be at most {MAX_CHANNEL_NAME_BYTES} bytes")
+        if agent_uid > MAX_RTC_UID or user_uid > MAX_RTC_UID:
+            raise ValueError(f"agent_uid and user_uid must be at most {MAX_RTC_UID}")
 
         # The model is fixed. A client may echo it back, but nothing else is accepted.
         if model is not None and model != TRANSLATE_MODEL:
@@ -91,10 +94,9 @@ class Agent:
         if echo_target_language is not None and not isinstance(echo_target_language, bool):
             raise ValueError("echo_target_language must be a boolean")
 
-        # gemini-4-live-translate uses the GA Gemini Live path: the SDK sends
-        # the SDK's GA Gemini Live body (advanced_features.enable_mllm and no
-        # mllm.enable, the https Developer API url, the default voice and audio
-        # scenario) and handles routing from the model name alone. Do not set url, voice, or headers here.
+        # gemini-4-live-translate is early access: the SDK starts an ephemeral v3
+        # session and adds the agora-feature: gemini header from the model name
+        # alone. Do not set url, voice, or headers here.
         # transcribe_agent/transcribe_user feed the client transcript panel: the user
         # transcript is the source speech and the agent transcript is the translation.
         #
@@ -110,31 +112,16 @@ class Agent:
             transcribe_user=True,
         )
 
-        # RTM + metrics/errors, same as the original recipe: the web client logs in
-        # to RTM (Agora toolkit) and renders transcripts, agent state, latency
-        # metrics, and errors from RTM messages.
-        parameters: Dict[str, Any] = {
-            "data_channel": "rtm",
-            "enable_error_message": True,
-            "enable_metrics": True,
-        }
-        if isinstance(output_audio_codec, str) and output_audio_codec.strip():
-            # Opt-in only: the web client does not send this.
-            parameters["output_audio_codec"] = output_audio_codec.strip()
-
-        agora_agent = AgoraAgent(
-            client=self.client,
-            advanced_features={"enable_rtm": True},
-            parameters=parameters,
-        )
-
-        agora_agent = agora_agent.with_mllm(mllm)
+        # v3 always delivers transcripts, agent state, metrics and errors over
+        # RTM, so there are no parameters or advanced_features to set.
+        agora_agent = AgoraAgent(client=self.client).with_mllm(mllm)
 
         session = agora_agent.create_async_session(
             channel=channel_name,
             agent_uid=str(agent_uid),
             remote_uids=[str(user_uid)],
-            expires_in=3600,
+            max_duration=3600,  # seconds; matches the one-hour client token
+            audio_scenario="chorus",  # web client -> ultra-low-latency chorus profile
         )
 
         logger.info(
@@ -173,40 +160,23 @@ class Agent:
         }
 
     async def stop(self, agent_id: str) -> None:
-        """Stop a running agent. Falls back to the stateless client path."""
+        """Stop a session. Succeeds if it has already ended or is already stopping."""
         if not agent_id or not str(agent_id).strip():
             raise ValueError("agent_id is required and cannot be empty")
 
         session = self._sessions.pop(agent_id, None)
-        if session:
-            try:
-                await session.stop()
-                logger.info("Stopped Agora agent from active session agent_id=%s", agent_id)
-                return
-            except Exception:
-                # Fall back to the stateless SDK path if the in-memory session is stale.
-                logger.warning(
-                    "Failed to stop Agora agent from active session; falling back to client.stop_agent agent_id=%s",
-                    agent_id,
-                    exc_info=True,
-                )
-
-        # A stateless stop must use the same Gemini routing as the session.
-        preview_agents, _ = create_preview_session_clients(
-            self.client, [PreviewFeatures.GEMINI]
-        )
-        token = generate_convo_ai_token(
-            app_id=self.app_id,
-            app_certificate=self.app_certificate,
-            channel_name="stop",
-            uid=0,
-        )
         try:
-            await preview_agents.stop(
-                self.app_id,
-                agent_id,
-                request_options={"additional_headers": {"Authorization": f"agora token={token}"}},
-            )
-        except ApiError as exc:
-            if exc.status_code != 404:
-                raise
+            if session:
+                await session.stop()
+            else:
+                # Not started by this process, for example after a restart. The
+                # v3 stop (sessions/{id}:stop) needs no agora-feature header,
+                # and the SDK treats 404 / 409 TaskNotRunning as already stopped.
+                await self.client.stop_agent(agent_id)
+        except Exception:
+            # The agent may still be running. Keep the session so the caller can retry.
+            if session:
+                self._sessions[agent_id] = session
+            logger.exception("Failed to stop Agora agent agent_id=%s", agent_id)
+            raise
+        logger.info("Stopped Agora agent agent_id=%s", agent_id)

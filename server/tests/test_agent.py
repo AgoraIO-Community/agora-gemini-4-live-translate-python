@@ -1,4 +1,4 @@
-"""Gemini agent wiring and lifecycle tests (no cloud requests)."""
+"""Gemini Live Translate wiring and lifecycle tests against a mocked v3 Platform API (no cloud requests)."""
 import asyncio
 import json
 import sys
@@ -29,72 +29,96 @@ def test_agent_constructs_with_full_env(fake_env):
     assert instance.client is not None
 
 
-def _capture_start(monkeypatch, agent_module, **start_kwargs):
-    """Run Agent.start with a fake session and return the resolved mllm dict + agent kwargs."""
-    captured = {}
-
-    class FakeSession:
-        async def start(self):
-            return "test-agent-id"
-
-        async def stop(self):
-            captured["stopped"] = True
-
-    def fake_create_async_session(self, **kwargs):
-        captured["mllm"] = self._mllm
-        captured["greeting"] = self._greeting
-        captured["channel"] = kwargs.get("channel")
-        captured["remote_uids"] = kwargs.get("remote_uids")
-        return FakeSession()
-
-    from agora_agent.agentkit import Agent as AgoraAgent
-    monkeypatch.setattr(AgoraAgent, "create_async_session", fake_create_async_session)
-    instance = agent_module.Agent()
-    result = asyncio.run(instance.start(**start_kwargs))
-    return instance, result, captured
+APP_ID = "0123456789abcdef0123456789abcdef"
+EPHEMERAL_URL = f"https://agents.api.agora.io/v1/projects/{APP_ID}/sessions/ephemeral"
+TRANSCRIBE = {"transcribe_agent": True, "transcribe_user": True}
 
 
-def test_start_wires_translate_model_and_returns_shape(fake_env, monkeypatch):
+def _mock_platform(monkeypatch, stop_status=200, stop_body=None):
+    """Answer the SDK's v3 Platform API requests; record (method, url, headers, body)."""
+    requests = []
+
+    async def send(self, request, **kwargs):
+        requests.append((request.method, str(request.url), dict(request.headers), json.loads(request.content or "{}")))
+        if str(request.url).endswith(":stop"):
+            body = stop_body if stop_body is not None else {
+                "agent_session_id": "session-id", "status": "stopping", "create_ts": 1, "stop_ts": None, "failure": None
+            }
+            return httpx.Response(stop_status, json=body, request=request)
+        return httpx.Response(200, json={"agent_session_id": "session-id", "create_ts": 1, "status": "running"}, request=request)
+
+    monkeypatch.setattr(httpx.AsyncClient, "send", send)
+    return requests
+
+
+def _start(monkeypatch, agent_module, **start_kwargs):
+    """Start through the real SDK session; return (result, method, url, headers, body)."""
+    requests = _mock_platform(monkeypatch)
+    kwargs = {"channel_name": "ch", "agent_uid": 1, "user_uid": 2, **start_kwargs}
+    result = asyncio.run(agent_module.Agent().start(**kwargs))
+    assert len(requests) == 1
+    return (result, *requests[0])
+
+
+def _mllm(monkeypatch, agent_module, **start_kwargs):
+    return _start(monkeypatch, agent_module, **start_kwargs)[4]["agent"]["pipeline"]["mllm"]
+
+
+def test_start_sends_translate_ephemeral_session(fake_env, monkeypatch):
     agent = _fresh_agent_module()
-    instance, result, captured = _capture_start(
-        monkeypatch, agent, channel_name="ch", agent_uid=111, user_uid=222
+    result, method, url, headers, body = _start(
+        monkeypatch, agent, channel_name="ch", agent_uid=111, user_uid=222,
+        translate_to="es", echo_target_language=True,
     )
-    assert result == {"agent_id": "test-agent-id", "channel_name": "ch", "status": "started"}
-    mllm = captured["mllm"]
-    params = mllm["params"]
+    assert result == {"agent_id": "session-id", "channel_name": "ch", "status": "started"}
+    # Early access: an ephemeral v3 session; the SDK adds the gemini feature header.
+    assert (method, url) == ("POST", EPHEMERAL_URL)
+    assert headers["agora-feature"] == "gemini"
+
+    assert sorted(body) == ["agent", "lifecycle", "transport"]
+    config = body["agent"]
+    # The translate model ignores a prompt and never speaks a greeting, so neither is sent.
+    assert {"instructions", "greeting", "advanced_features", "parameters"}.isdisjoint(config)
+    pipeline = config["pipeline"]
+    assert pipeline["mode"] == "realtime"
+    assert {"asr", "llm", "tts", "turn_detection"}.isdisjoint(pipeline)
+    mllm = pipeline["mllm"]
     assert mllm["vendor"] == "gemini"
-    assert params["model"] == "gemini-4-live-translate"
+    assert mllm["model"] == "gemini-4-live-translate"
+    assert mllm["credential"] == {"mode": "byok", "fields": {"api_key": fake_env["GOOGLE_API_KEY"]}}
+    assert mllm["params"] == {"voice": "Puck", "translate_to": "es", "echo_target_language": True, **TRANSCRIBE}
+    for absent in ("api_key", "greeting_message", "enable", "url"):
+        assert absent not in mllm
+
+    assert body["transport"]["type"] == "rtc"
+    assert body["transport"]["channel"] == "ch"
+    assert body["transport"]["uid"] == "111"
+    assert body["transport"]["subscribe_uids"] == ["222"]
+    assert body["transport"]["token"]
+    assert body["transport"]["audio_scenario"] == "chorus"
+    assert body["lifecycle"] == {"max_duration_ms": 3_600_000}
+
+
+def test_defaults_to_spanish_without_echo(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    params = _mllm(monkeypatch, agent)["params"]
     assert params["translate_to"] == "es"
     assert params["echo_target_language"] is False
-    assert mllm["api_key"] == fake_env["GOOGLE_API_KEY"]
-    assert "api_key" not in params
-    # The translate model ignores a prompt and never speaks a greeting, so neither is sent.
     for absent in ("instructions", "thinking_level", "tools", "media_resolution"):
         assert absent not in params
-    assert "greeting_message" not in mllm
-    assert not captured["greeting"]
-    assert captured["channel"] == "ch"
-    assert captured["remote_uids"] == ["222"]
 
 
 @pytest.mark.parametrize("echo,expected", [(None, False), (False, False), (True, True)])
 def test_echo_target_language(fake_env, monkeypatch, echo, expected):
     agent = _fresh_agent_module()
-    _, _, captured = _capture_start(
-        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2,
-        translate_to="pt-BR", echo_target_language=echo,
-    )
-    params = captured["mllm"]["params"]
+    params = _mllm(monkeypatch, agent, translate_to="pt-BR", echo_target_language=echo)["params"]
     assert params["translate_to"] == "pt-BR"
     assert params["echo_target_language"] is expected
 
 
 def test_explicit_translate_model_is_accepted(fake_env, monkeypatch):
     agent = _fresh_agent_module()
-    _, _, captured = _capture_start(
-        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2, model="gemini-4-live-translate"
-    )
-    assert captured["mllm"]["params"]["model"] == "gemini-4-live-translate"
+    assert _mllm(monkeypatch, agent, model="gemini-4-live-translate")["model"] == "gemini-4-live-translate"
 
 
 @pytest.mark.parametrize("model", ["not-a-real-model", "models/gemini-3.8-live", "unknown", ""])
@@ -112,10 +136,9 @@ def test_thinking_level_is_rejected(fake_env, level):
 
 
 def test_translate_model_matches_sdk():
-    from agora_agent.agentkit.vendors.mllm import GEMINI_EAP_MLLM_MODELS
+    from agora_agent.agentkit.vendors.mllm import GeminiLiveModels
     agent = _fresh_agent_module()
-    assert agent.TRANSLATE_MODEL == "gemini-4-live-translate"
-    assert agent.TRANSLATE_MODEL in set(GEMINI_EAP_MLLM_MODELS)
+    assert agent.TRANSLATE_MODEL == "gemini-4-live-translate" == GeminiLiveModels.LIVE_4_TRANSLATE
 
 
 def test_start_validates_arguments(fake_env):
@@ -129,6 +152,23 @@ def test_start_validates_arguments(fake_env):
         asyncio.run(instance.start(channel_name="c", agent_uid=1, user_uid=2, echo_target_language="yes"))
 
 
+@pytest.mark.parametrize(
+    "kwargs,match",
+    [
+        ({"channel_name": "x" * 65}, "channel_name"),
+        ({"channel_name": "é" * 33}, "channel_name"),
+        ({"agent_uid": 2**31}, "at most"),
+        ({"user_uid": 2**31}, "at most"),
+    ],
+)
+def test_start_enforces_v3_limits(fake_env, monkeypatch, kwargs, match):
+    agent = _fresh_agent_module()
+    requests = _mock_platform(monkeypatch)
+    with pytest.raises(ValueError, match=match):
+        asyncio.run(agent.Agent().start(**{"channel_name": "c", "agent_uid": 1, "user_uid": 2, **kwargs}))
+    assert requests == []
+
+
 @pytest.mark.parametrize("bad", ["", "es-ES", "en-US", "ja-JP", "de-DE", "ko-KR", "es-MX", "spa", "xx"])
 def test_rejects_unlisted_translate_to(fake_env, bad):
     agent = _fresh_agent_module()
@@ -139,122 +179,50 @@ def test_rejects_unlisted_translate_to(fake_env, bad):
 @pytest.mark.parametrize("code", ["es", "fr", "ja", "pt", "zh", "ko", "hi", "ar", "de", "pt-BR", "pt-PT", "zh-CN", "zh-Hans", "cmn"])
 def test_accepts_allow_listed_codes(fake_env, monkeypatch, code):
     agent = _fresh_agent_module()
-    _, _, captured = _capture_start(
-        monkeypatch, agent, channel_name="c", agent_uid=1, user_uid=2, translate_to=code
-    )
-    assert captured["mllm"]["params"]["translate_to"] == code
+    assert _mllm(monkeypatch, agent, translate_to=code)["params"]["translate_to"] == code
 
 
-def test_routes_without_hand_rolled_url(fake_env, monkeypatch):
-    agent = _fresh_agent_module()
-    _, _, captured = _capture_start(monkeypatch, agent, channel_name="c", agent_uid=1, user_uid=2)
-    # The SDK supplies the GA url default; the recipe sets neither url nor headers.
-    assert captured["mllm"]["url"] == "https://generativelanguage.googleapis.com"
+def test_recipe_sets_no_hosts_or_headers():
     import inspect
-    assert "agora-feature" not in inspect.getsource(agent)
-
-
-def test_stop_uses_active_session_then_stateless_fallback(fake_env, monkeypatch):
     agent = _fresh_agent_module()
+    source = inspect.getsource(agent)
+    for absent in ("agora-feature\"", "Area", "preview", "create_preview_session_clients", "url="):
+        assert absent not in source
 
-    class FakeSession:
-        stopped = False
 
-        async def start(self):
-            return "agent-xyz"
-
-        async def stop(self):
-            self.stopped = True
-
-    session = FakeSession()
-    from agora_agent.agentkit import Agent as AgoraAgent
-    monkeypatch.setattr(AgoraAgent, "create_async_session", lambda self, **k: session)
+def test_stop_uses_active_session(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    requests = _mock_platform(monkeypatch)
     instance = agent.Agent()
-    fallback_calls = []
-    preview_features = []
-
-    class FakePreviewAgents:
-        async def stop(self, app_id, agent_id, request_options):
-            fallback_calls.append((app_id, agent_id, request_options))
-
-    def fake_create_preview_session_clients(client, features):
-        preview_features.append(list(features))
-        return FakePreviewAgents(), None
-
-    monkeypatch.setattr(agent, "create_preview_session_clients",
-        fake_create_preview_session_clients)
-    monkeypatch.setattr(agent, "generate_convo_ai_token", lambda **kwargs: "fake-token")
-
-    asyncio.run(instance.start(channel_name="ch", agent_uid=111, user_uid=222))
-    asyncio.run(instance.stop("agent-xyz"))
-    assert session.stopped is True
-    assert fallback_calls == []
-
-    asyncio.run(instance.stop("unknown-id"))
-    assert preview_features == [["gemini"]]
-    assert fallback_calls == [(
-        fake_env["AGORA_APP_ID"],
-        "unknown-id",
-        {"additional_headers": {"Authorization": "agora token=fake-token"}},
-    )]
+    asyncio.run(instance.start(channel_name="ch", agent_uid=1, user_uid=2))
+    asyncio.run(instance.stop("session-id"))
+    method, url, _, _ = requests[-1]
+    assert (method, url) == ("POST", f"https://agents.api.agora.io/v1/projects/{APP_ID}/sessions/session-id:stop")
+    assert instance._sessions == {}
 
 
-def _join_body(monkeypatch, agent_module, **start_kwargs):
-    """Run the real SDK session against a recording transport; return the /join body."""
-    from agora_agent import Area, AsyncAgora
-
-    requests = []
-
-    def handle(request):
-        requests.append(request)
-        return httpx.Response(200, json={"agent_id": "a1"})
-
-    instance = agent_module.Agent()
-    instance.client = AsyncAgora(
-        area=Area.US,
-        app_id="0" * 32,
-        app_certificate="1" * 32,
-        httpx_client=httpx.AsyncClient(transport=httpx.MockTransport(handle)),
-    )
-    asyncio.run(instance.start(**start_kwargs))
-    assert len(requests) == 1
-    return json.loads(requests[0].content)
-
-
-TRANSCRIBE = {"transcribe_agent": True, "transcribe_user": True}
-
-PROPERTY_KEYS = [
-    "advanced_features", "agent_rtc_uid", "channel", "mllm",
-    "parameters", "remote_rtc_uids", "token",
-]
-
-
-def test_join_body_matches_the_ga_gemini_body(fake_env, monkeypatch):
+def test_stop_unknown_id_uses_client_stop(fake_env, monkeypatch):
     agent = _fresh_agent_module()
-    body = _join_body(
-        monkeypatch, agent, channel_name="ch", agent_uid=1, user_uid=2,
-        translate_to="es", echo_target_language=True,
-    )
-    props = body["properties"]
-    assert sorted(props) == PROPERTY_KEYS
-    for absent in ("asr", "llm", "tts", "idle_timeout", "enable_string_uid", "greeting", "turn_detection"):
-        assert absent not in props
-    # MLLM is on via advanced_features.enable_mllm, never mllm.enable: with
-    # mllm.enable in the body RTM message.metrics (ttfb) never arrive.
-    assert props["advanced_features"] == {"enable_mllm": True, "enable_rtm": True}
-    assert props["parameters"] == {
-        "audio_scenario": "default",
-        "data_channel": "rtm",
-        "enable_error_message": True,
-        "enable_metrics": True,
-    }
-    assert sorted(props["mllm"]) == ["api_key", "params", "url", "vendor"]
-    assert props["mllm"]["vendor"] == "gemini"
-    assert props["mllm"]["url"] == "https://generativelanguage.googleapis.com"
-    assert props["mllm"]["params"] == {
-        "model": "gemini-4-live-translate",
-        "voice": "Puck",
-        "translate_to": "es",
-        "echo_target_language": True,
-        **TRANSCRIBE,
-    }
+    requests = _mock_platform(monkeypatch)
+    asyncio.run(agent.Agent().stop("other-id"))
+    assert [(m, u) for m, u, _, _ in requests] == [
+        ("POST", f"https://agents.api.agora.io/v1/projects/{APP_ID}/sessions/other-id:stop")
+    ]
+
+
+@pytest.mark.parametrize("status,reason", [(409, "TaskNotRunning"), (404, "TaskNotFound")])
+def test_stop_treats_already_stopped_as_success(fake_env, monkeypatch, status, reason):
+    agent = _fresh_agent_module()
+    _mock_platform(monkeypatch, stop_status=status, stop_body={"reason": reason, "message": "done"})
+    asyncio.run(agent.Agent().stop("gone-id"))
+
+
+def test_stop_failure_keeps_session_for_retry(fake_env, monkeypatch):
+    agent = _fresh_agent_module()
+    _mock_platform(monkeypatch)
+    instance = agent.Agent()
+    asyncio.run(instance.start(channel_name="ch", agent_uid=1, user_uid=2))
+    _mock_platform(monkeypatch, stop_status=500, stop_body={"reason": "Internal", "message": "boom"})
+    with pytest.raises(Exception):
+        asyncio.run(instance.stop("session-id"))
+    assert "session-id" in instance._sessions
