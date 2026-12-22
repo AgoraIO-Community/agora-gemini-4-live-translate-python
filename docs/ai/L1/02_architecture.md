@@ -73,11 +73,11 @@ If `AGENT_BACKEND_URL` is unset/empty, **no rewrites register** — the client c
 ## Gemini MLLM Defaults
 
 The browser picks a target language and echo setting; the backend always uses `gemini-4-live-translate`.
-FastAPI passes it to `GeminiLive`, which builds the GA Gemini Live body (https url, `Puck` voice,
-`advanced_features.enable_mllm`, no `mllm.enable`) and routes the session for this model automatically. `gemini-4-live-translate` adds `translate_to` and
+FastAPI passes it to `GeminiLive`, and the SDK starts an ephemeral v3 session on
+`https://agents.api.agora.io` with `agora-feature: gemini`. `gemini-4-live-translate` adds `translate_to` and
 `echo_target_language` and sends no prompt or greeting. The one `GeminiLive`
-provider handles speech input and translated speech output. RTM transcript/state/metrics/error delivery
-is enabled; tools are disabled. Session idle timeout is 30 seconds and expiry is one hour.
+provider handles speech input and translated speech output. v3 always delivers transcripts, state, metrics
+and errors over RTM; tools are disabled. Sessions end after one hour (`max_duration=3600`).
 
 ## Why This Shape
 

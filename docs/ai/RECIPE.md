@@ -38,7 +38,7 @@ Build a live speech-to-speech translation app. The user speaks into the browser 
 
 - Python 3.10 or newer (FastAPI, uvicorn) for `server/`.
 - [bun](https://bun.sh) for the JS workspace; Next.js 16, React 19 for `web/`.
-- SDK: `agora-agents==2.16.0` from PyPI (pinned in `server/requirements.txt` and `pyproject.toml`).
+- SDK: `agora-agents==3.0.0b1` from PyPI (the v3 SDK, a pre-release pinned exactly in `server/requirements.txt` and `pyproject.toml`); v3 platform host `https://agents.api.agora.io`. The v2 recipe lives on the `v2` branch.
 - An Agora project with an App ID and App Certificate (Conversational AI enabled).
 - A Google API key with Gemini Live access.
 
@@ -92,7 +92,7 @@ Key files (links resolve from this file):
 
 ## How the agent is configured
 
-`server/src/agent.py` builds the agent with one `GeminiLive` provider and the SDK builder. The SDK routes the model by name, so do not set the URL, voice or headers.
+`server/src/agent.py` builds the agent with one `GeminiLive` provider and the SDK builder. The SDK starts an ephemeral v3 session and adds `agora-feature: gemini` from the model name, so do not set the URL, voice or headers.
 
 ```python
 mllm = GeminiLive(
@@ -104,17 +104,15 @@ mllm = GeminiLive(
     transcribe_user=True,
 )
 
-agora_agent = AgoraAgent(
-    client=self.client,
-    advanced_features={"enable_rtm": True},
-    parameters={"data_channel": "rtm", "enable_error_message": True, "enable_metrics": True},
-).with_mllm(mllm)
+# No instructions or greeting: the translate model ignores a prompt and never greets.
+agora_agent = AgoraAgent(client=self.client).with_mllm(mllm)
 
 session = agora_agent.create_async_session(
     channel=channel_name,
     agent_uid=str(agent_uid),
     remote_uids=[str(user_uid)],
-    expires_in=3600,
+    max_duration=3600,  # seconds; replaces v2 expires_in
+    audio_scenario="chorus",  # sent as transport.audio_scenario
 )
 agent_id = await session.start()
 ```
@@ -130,10 +128,10 @@ API contract (all successful responses are `{ "code": 0, "msg": "success", "data
 | Endpoint | Request | Response |
 | -------- | ------- | -------- |
 | `GET /api/get_config` | Query `channel?`, `uid?`. A missing, zero or negative `uid` is replaced by a generated one. | `data.app_id`, `data.token`, `data.uid`, `data.channel_name`, `data.agent_uid` |
-| `POST /api/startAgent` | `{ channelName, rtcUid, userUid, model?, translateTo?, echoTargetLanguage?, parameters? }` | `data.agent_id`, `data.channel_name`, `data.status` |
+| `POST /api/startAgent` | `{ channelName, rtcUid, userUid, model?, translateTo?, echoTargetLanguage? }` | `data.agent_id`, `data.channel_name`, `data.status` |
 | `POST /api/stopAgent` | `{ agentId }` | `{ code: 0, msg: "success" }` |
 
-`startAgent` validation returns 400 for a `model` other than `gemini-4-live-translate`, a `translateTo` off the allow-list, a non-boolean `echoTargetLanguage`, and any `thinkingLevel`. `parameters.output_audio_codec` is the only accepted `parameters` key.
+`startAgent` validation returns 400 for a `model` other than `gemini-4-live-translate`, a `translateTo` off the allow-list, a non-boolean `echoTargetLanguage`, and any `thinkingLevel`. The v3 API has no `output_audio_codec`; a v2 `parameters` field is ignored.
 
 ## Customize
 

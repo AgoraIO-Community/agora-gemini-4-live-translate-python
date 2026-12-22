@@ -41,8 +41,8 @@ class FakeAgent:
         self.started = []
         self.stopped = []
 
-    async def start(self, channel_name, agent_uid, user_uid, output_audio_codec=None, model=None, thinking_level=None, translate_to=None, echo_target_language=None):
-        self.started.append((channel_name, agent_uid, user_uid, output_audio_codec))
+    async def start(self, channel_name, agent_uid, user_uid, model=None, thinking_level=None, translate_to=None, echo_target_language=None):
+        self.started.append((channel_name, agent_uid, user_uid))
         self.selection = (model, thinking_level, translate_to, echo_target_language)
         return {
             "agent_id": f"fake-agent-{agent_uid}",

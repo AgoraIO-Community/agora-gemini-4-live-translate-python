@@ -21,9 +21,9 @@ Mark `AGORA_APP_CERTIFICATE` as a sensitive secret in whichever host runs the Py
 
 ## Token Issuance
 
-- `server.py` `get_config` calls `generate_convo_ai_token(GenerateConvoAITokenOptions(..., token_expire=3600))`.
+- `server.py` `get_config` calls `generate_client_token(..., token_expire=3600)` (RTC + RTM only, no ConvoAI REST privilege).
 - The same token grants RTC and RTM privileges; missing, zero, and negative UIDs are replaced with a generated UID before minting so RTM can log in with the token subject.
-- Sessions also carry `expires_in=3600` in `create_async_session`, so an idle session aligns with token expiry.
+- Sessions also carry `max_duration=3600` (seconds) in `create_async_session`, so a session never outlives the one-hour token.
 
 ## Token Renewal
 
